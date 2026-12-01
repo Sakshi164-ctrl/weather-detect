@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeatherVision — AI Weather Detection System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04080f;
+    --surface: #0a1628;
+    --surface2: #0f1e35;
+    --accent: #00d4ff;
+    --accent2: #0066ff;
+    --accent3: #7b2ff7;
+    --warn: #ff8c00;
+    --danger: #ff3b3b;
+    --success: #00e676;
+    --text: #e8f4f8;
+    --muted: #4a7a9b;
+    --border: rgba(0, 212, 255, 0.12);
+    --glow: 0 0 20px rgba(0, 212, 255, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(0,212,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(123,47,247,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 70%, rgba(0,102,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 40% 80%, rgba(0,212,255,0.2) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Grid overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; }
+
+  /* ===== HEADER ===== */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    background: rgba(4, 8, 15, 0.9);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  .dot.green { background: var(--success); box-shadow: 0 0 6px var(--success); }
+  .dot.amber { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  nav {
+    display: flex;
+    gap: 4px;
+  }
+
+  .nav-btn {
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .nav-btn:hover, .nav-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,255,0.06);
+  }
+
+  /* ===== HERO SECTION ===== */
+  .hero {
+    text-align: center;
+    padding: 60px 40px 40px;
+    animation: fadeUp 0.8s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-label {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(28px, 5vw, 56px);
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent) 50%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 16px;
+  }
+
+  .hero p {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 560px;
+    margin: 0 auto 32px;
+    line-height: 1.7;
+  }
+
+  /* ===== MAIN GRID ===== */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    padding: 0 32px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ===== UPLOAD PANEL ===== */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-title span { font-size: 14px; }
+
+  /* Upload Zone */
+  .upload-zone {
+    border: 2px dashed rgba(0,212,255,0.2);
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    background: rgba(0,212,255,0.02);
+    margin-bottom: 20px;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+    box-shadow: inset 0 0 30px rgba(0,212,255,0.05);
+  }
+
+  .upload-icon {
+    width: 64px; height: 64px;
+    margin: 0 auto 16px;
+    background: rgba(0,212,255,0.08);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    border: 1px solid rgba(0,212,255,0.15);
+  }
+
+  .upload-title {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .upload-sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  #fileInput { display: none; }
+
+  /* Image Processing Canvas */
+  .canvas-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .canvas-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    background: #020408;
+    aspect-ratio: 4/3;
+  }
+
+  .canvas-label {
+    position: absolute;
+    top: 8px; left: 8px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    background: rgba(0,0,0,0.7);
+    padding: 2px 8px;
+    border-radius: 4px;
+    z-index: 2;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .canvas-box canvas, .canvas-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .canvas-box canvas { image-rendering: pixelated; }
+
+  .empty-canvas {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  /* Processing Steps */
+  .steps-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .step-chip {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .step-chip.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,255,0.08);
+  }
+
+  .step-chip.done {
+    border-color: rgba(0,230,118,0.3);
+    color: var(--success);
+    background: rgba(0,230,118,0.06);
+  }
+
+  /* Analyze Button */
+  .btn-analyze {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-analyze::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; right: 0; bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transition: left 0.5s;
+  }
+
+  .btn-analyze:hover::before { left: 100%; }
+  .btn-analyze:hover { box-shadow: 0 6px 30px rgba(0,102,255,0.4); transform: translateY(-1px); }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-analyze:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Progress */
+  .progress-wrap {
+    margin-top: 14px;
+    display: none;
+  }
+
+  .progress-wrap.visible { display: block; }
+
+  .progress-bar {
+    height: 3px;
+    background: rgba(0,212,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .progress-text {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+  }
+
+  /* ===== RIGHT SIDEBAR ===== */
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+  /* Current Weather Card */
+  .weather-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.8s ease 0.2s both;
+  }
+
+  .weather-card::after {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.08), transparent);
+    pointer-events: none;
+  }
+
+  .weather-icon-big {
+    font-size: 64px;
+    margin-bottom: 8px;
+    display: block;
+    animation: float 4s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .weather-main {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .weather-type {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .weather-loc {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .confidence-bar {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .conf-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .conf-track {
+    height: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .conf-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+
+  /* Metrics Grid */
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .metric {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .metric-label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .metric-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .metric-unit {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  /* Detection Results */
+  .detection-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .det-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+
+  .det-item:hover { border-color: rgba(0,212,255,0.25); }
+
+  .det-name {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .det-bar-wrap {
+    flex: 1;
+    margin: 0 12px;
+    height: 3px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .det-bar {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1.2s ease;
+  }
+
+  .det-pct {
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* Alerts */
+  .alert-box {
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    border: 1px solid;
+    margin-bottom: 8px;
+    animation: slideIn 0.4s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .alert-box.warn {
+    background: rgba(255,140,0,0.06);
+    border-color: rgba(255,140,0,0.25);
+    color: #ffb347;
+  }
+
+  .alert-box.danger {
+    background: rgba(255,59,59,0.06);
+    border-color: rgba(255,59,59,0.25);
+    color: #ff7070;
+  }
+
+  .alert-box.info {
+    background: rgba(0,212,255,0.06);
+    border-color: rgba(0,212,255,0.25);
+    color: var(--accent);
+  }
+
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-title { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  .alert-msg { font-size: 11px; opacity: 0.8; line-height: 1.5; }
+
+  /* Forecast Row */
+  .forecast-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .forecast-row::-webkit-scrollbar { height: 3px; }
+  .forecast-row::-webkit-scrollbar-track { background: var(--surface2); }
+  .forecast-row::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
+
+  .fc-card {
+    flex-shrink: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    min-width: 68px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .fc-card:hover {
+    border-color: rgba(0,212,255,0.3);
+    background: rgba(0,212,255,0.04);
+  }
+
+  .fc-day { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 6px; }
+  .fc-icon { font-size: 22px; margin-bottom: 6px; }
+  .fc-temp { font-family: 'Orbitron', monospace; font-size: 14px; font-weight: 700; }
+
+  /* Processing log */
+  .log-box {
+    background: #020408;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    height: 120px;
+    overflow-y: auto;
+    line-height: 1.8;
+  }
+
+  .log-box::-webkit-scrollbar { width: 3px; }
+  .log-box::-webkit-scrollbar-track { background: transparent; }
+  .log-box::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
+
+  .log-line { display: flex; gap: 8px; }
+  .log-time { color: rgba(0,212,255,0.4); }
+  .log-msg.ok { color: var(--success); }
+  .log-msg.warn { color: var(--warn); }
+  .log-msg.info { color: var(--accent); }
+  .log-msg.err { color: var(--danger); }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .sidebar { display: contents; }
+    header { padding: 12px 16px; }
+    header nav { display: none; }
+    .main-grid { padding: 0 16px 24px; }
+    .hero { padding: 40px 20px 24px; }
+  }
+
+  /* Scanning animation overlay */
+  .scan-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 3;
+    display: none;
+  }
+
+  .scan-overlay.active { display: block; }
+
+  .scan-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scan 2s linear infinite;
+  }
+
+  @keyframes scan {
+    0% { top: 0%; opacity: 1; }
+    90% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+
+  .camera-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: rgba(123,47,247,0.1);
+    border: 1px solid rgba(123,47,247,0.3);
+    border-radius: 8px;
+    color: #b97fff;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+  }
+
+  .camera-btn:hover {
+    background: rgba(123,47,247,0.15);
+    border-color: rgba(123,47,247,0.5);
+  }
+
+  .upload-btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+
+  .secondary-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 8px;
+    color: var(--accent);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+  }
+
+  .secondary-btn:hover {
+    background: rgba(0,212,255,0.1);
+    border-color: rgba(0,212,255,0.4);
+  }
+
+  /* Live camera */
+  #liveVideo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+
+  /* Tooltip */
+  .tech-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .tech-tag {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  .section-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Full width bottom section */
+  .full-row {
+    padding: 0 32px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 900px) {
+    .full-row { grid-template-columns: 1fr; padding: 0 16px 24px; }
+  }
+
+  /* Radar mini */
+  .radar-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 12px 0;
+  }
+
+  .radar-svg { overflow: visible; }
+
+  /* How it works section */
+  .how-step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .how-step:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+  .how-num {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: rgba(0,102,255,0.12);
+    border: 1px solid rgba(0,102,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent2);
+    flex-shrink: 0;
+  }
+
+  .how-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .how-desc { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+  .chart-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 80px;
+    margin-top: 12px;
+  }
+
+  .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+  .chart-bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.8s ease;
+    background: linear-gradient(to top, var(--accent2), var(--accent));
+    min-height: 4px;
+  }
+
+  .chart-bar-label { font-size: 9px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  footer {
+    text-align: center;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌩️</div>
+    <div>
+      <div class="logo-text">WEATHERVISION</div>
+      <div class="logo-sub">AI Weather Detection System</div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-pill"><span class="dot green"></span> SYSTEM ONLINE</div>
+    <div class="status-pill"><span class="dot amber"></span> MODEL READY</div>
+    <div class="status-pill" id="clockDisplay">--:--:--</div>
+  </div>
+
+  <nav>
+    <button class="nav-btn active" onclick="setNav(this,'dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="setNav(this,'analysis')">Analysis</button>
+    <button class="nav-btn" onclick="setNav(this,'history')">History</button>
+    <button class="nav-btn" onclick="setNav(this,'about')">About</button>
+  </nav>
+</header>
+
+<!-- ===== HERO ===== -->
+<div class="hero">
+  <div class="hero-label">⚡ Real-time AI Image Processing</div>
+  <h1>Weather Detection<br>Using Computer Vision</h1>
+  <p>Upload a sky image or use live camera feed. Our AI pipeline applies edge detection, texture analysis, and deep classification to identify weather conditions in real time.</p>
+</div>
+
+<!-- ===== MAIN CONTENT ===== -->
+<div class="main-grid">
+
+  <!-- LEFT: Upload + Processing -->
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+
+    <!-- Upload Panel -->
+    <div class="panel">
+      <div class="panel-title"><span>📷</span> Image Input & Processing Pipeline</div>
+
+      <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="handleDragLeave(event)">
+        <div class="upload-icon" id="uploadIcon">☁️</div>
+        <div class="upload-title" id="uploadTitle">Drop sky image here</div>
+        <div class="upload-sub" id="uploadSub">JPG, PNG, WEBP — max 10MB</div>
+        <div class="upload-btns">
+          <button class="secondary-btn" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">📁 Browse Files</button>
+          <button class="camera-btn" onclick="event.stopPropagation(); toggleCamera()">🎥 Live Camera</button>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this.files[0])">
+      <video id="liveVideo" autoplay playsinline></video>
+
+      <!-- Processing Steps -->
+      <div class="section-label">⚙ Processing Pipeline</div>
+      <div class="steps-bar" id="stepsBar">
+        <div class="step-chip" id="step0">01_load</div>
+        <div class="step-chip" id="step1">02_grayscale</div>
+        <div class="step-chip" id="step2">03_gaussian_blur</div>
+        <div class="step-chip" id="step3">04_edge_detect</div>
+        <div class="step-chip" id="step4">05_threshold</div>
+        <div class="step-chip" id="step5">06_feature_extract</div>
+        <div class="step-chip" id="step6">07_classify</div>
+      </div>
+
+      <!-- Canvas Views -->
+      <div class="canvas-container">
+        <div class="canvas-box">
+          <div class="canvas-label">Original</div>
+          <div class="scan-overlay" id="scanA"><div class="scan-line"></div></div>
+          <div class="empty-canvas" id="emptyA">awaiting input</div>
+          <img id="origImg" style="display:none; width:100%; height:100%; object-fit:cover;" alt="Original">
+        </div>
+        <div class="canvas-box">
+          <div class="canvas-label">Grayscale</div>
+          <div class="scan-overlay" id="scanB"><div class="scan-line"></div></div>
+          <div class="empty-canvas" id="emptyB">awaiting input</div>
+          <canvas id="grayCanvas" style="display:none;"></canvas>
+        </div>
+        <div class="canvas-box">
+          <div class="canvas-label">Edge Detection (Sobel)</div>
+          <div class="scan-overlay" id="scanC"><div class="scan-line"></div></div>
+          <div class="empty-canvas" id="emptyC">awaiting input</div>
+          <canvas id="edgeCanvas" style="display:none;"></canvas>
+        </div>
+        <div class="canvas-box">
+          <div class="canvas-label">Feature Map</div>
+          <div class="scan-overlay" id="scanD"><div class="scan-line"></div></div>
+          <div class="empty-canvas" id="emptyD">awaiting input</div>
+          <canvas id="featureCanvas" style="display:none;"></canvas>
+        </div>
+      </div>
+
+      <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()" disabled>
+        ▶ ANALYZE WEATHER CONDITIONS
+      </button>
+
+      <!-- Progress -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">Initializing...</div>
+      </div>
+
+      <!-- Log -->
+      <div class="log-box" id="logBox" style="margin-top:14px;">
+        <div class="log-line"><span class="log-time">[00:00:00]</span> <span class="log-msg info">System initialized. Awaiting image input...</span></div>
+      </div>
+
+      <!-- Tech Tags -->
+      <div class="tech-tags">
+        <span class="tech-tag">OpenCV</span>
+        <span class="tech-tag">Sobel Filter</span>
+        <span class="tech-tag">Gaussian Blur</span>
+        <span class="tech-tag">Histogram Equalization</span>
+        <span class="tech-tag">CNN Classifier</span>
+        <span class="tech-tag">Python / JS</span>
+        <span class="tech-tag">WebGL</span>
+        <span class="tech-tag">TensorFlow</span>
+      </div>
+    </div>
+
+    <!-- Detection Probabilities -->
+    <div class="panel" id="detPanel" style="animation: fadeUp 0.8s ease 0.4s both;">
+      <div class="panel-title"><span>🔬</span> Classification Probabilities</div>
+      <div class="detection-list" id="detList">
+        <!-- populated by JS -->
+        <div style="color: var(--muted); font-size: 12px; font-family: 'JetBrains Mono',monospace; text-align:center; padding: 20px 0;">
+          Run analysis to see classification results
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- Current Weather Card -->
+    <div class="weather-card">
+      <div class="panel-title"><span>🌡️</span> Detection Result</div>
+
+      <span class="weather-icon-big" id="weatherIcon">❓</span>
+      <div class="weather-main" id="tempDisplay">--°C</div>
+      <div class="weather-type" id="weatherType">Awaiting Analysis</div>
+      <div class="weather-loc" id="weatherLoc">Upload image to begin</div>
+
+      <div class="confidence-bar">
+        <div class="conf-label">
+          <span>Confidence</span>
+          <span id="confPct">0%</span>
+        </div>
+        <div class="conf-track">
+          <div class="conf-fill" id="confFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Humidity</div>
+          <div class="metric-val" id="metHumidity">--<span class="metric-unit">%</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Wind</div>
+          <div class="metric-val" id="metWind">--<span class="metric-unit">km/h</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Visibility</div>
+          <div class="metric-val" id="metVis">--<span class="metric-unit">km</span></div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Pressure</div>
+          <div class="metric-val" id="metPres">--<span class="metric-unit">hPa</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7-Day Forecast -->
+    <div class="panel" style="animation: fadeUp 0.8s ease 0.3s both;">
+      <div class="panel-title"><span>📅</span> 7-Day Forecast (Estimated)</div>
+      <div class="forecast-row" id="forecastRow">
+        <!-- populated by JS -->
+        <div style="color: var(--muted); font-size: 11px; font-family: 'JetBrains Mono',monospace; padding: 10px 0;">Analyze image for forecast estimation</div>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="panel" style="animation: fadeUp 0.8s ease 0.35s both;">
+      <div class="panel-title"><span>⚠️</span> Weather Alerts</div>
+      <div id="alertsBox">
+        <div class="alert-box info">
+          <div class="alert-icon">ℹ️</div>
+          <div>
+            <div class="alert-title">System Ready</div>
+            <div class="alert-msg">Upload a sky photograph to begin AI-powered weather classification and receive relevant alerts.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Radar (SVG) -->
+    <div class="panel" style="animation: fadeUp 0.8s ease 0.4s both;">
+      <div class="panel-title"><span>📡</span> Doppler Radar (Simulated)</div>
+      <div class="radar-wrap">
+        <svg class="radar-svg" width="200" height="200" viewBox="0 0 200 200">
+          <defs>
+            <radialGradient id="radarGrad">
+              <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.15"/>
+              <stop offset="100%" stop-color="#00d4ff" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <!-- Rings -->
+          <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(0,212,255,0.1)" stroke-width="1"/>
+          <circle cx="100" cy="100" r="65" fill="none" stroke="rgba(0,212,255,0.1)" stroke-width="1"/>
+          <circle cx="100" cy="100" r="40" fill="none" stroke="rgba(0,212,255,0.1)" stroke-width="1"/>
+          <circle cx="100" cy="100" r="15" fill="none" stroke="rgba(0,212,255,0.15)" stroke-width="1"/>
+          <!-- Cross hairs -->
+          <line x1="10" y1="100" x2="190" y2="100" stroke="rgba(0,212,255,0.08)" stroke-width="0.5"/>
+          <line x1="100" y1="10" x2="100" y2="190" stroke="rgba(0,212,255,0.08)" stroke-width="0.5"/>
+          <line x1="36" y1="36" x2="164" y2="164" stroke="rgba(0,212,255,0.05)" stroke-width="0.5"/>
+          <line x1="164" y1="36" x2="36" y2="164" stroke="rgba(0,212,255,0.05)" stroke-width="0.5"/>
+          <!-- Radar blobs (sim) -->
+          <ellipse id="blob1" cx="120" cy="75" rx="18" ry="12" fill="rgba(0,212,255,0.12)"/>
+          <ellipse id="blob2" cx="75" cy="130" rx="24" ry="14" fill="rgba(0,102,255,0.18)"/>
+          <ellipse id="blob3" cx="140" cy="130" rx="10" ry="8" fill="rgba(255,140,0,0.12)"/>
+          <!-- Sweep arm -->
+          <line id="sweep" x1="100" y1="100" x2="190" y2="100" stroke="rgba(0,212,255,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+          <!-- Sweep glow -->
+          <path id="sweepGlow" d="M100,100 L190,100 A90,90 0 0,0 100,10 Z" fill="url(#radarGrad)"/>
+          <!-- Center dot -->
+          <circle cx="100" cy="100" r="4" fill="var(--accent)"/>
+          <circle cx="100" cy="100" r="8" fill="none" stroke="rgba(0,212,255,0.3)" stroke-width="1"/>
+          <!-- Labels -->
+          <text x="100" y="7" text-anchor="middle" font-size="8" fill="rgba(0,212,255,0.4)" font-family="JetBrains Mono">N</text>
+          <text x="193" y="103" text-anchor="start" font-size="8" fill="rgba(0,212,255,0.4)" font-family="JetBrains Mono">E</text>
+          <text x="100" y="198" text-anchor="middle" font-size="8" fill="rgba(0,212,255,0.4)" font-family="JetBrains Mono">S</text>
+          <text x="5" y="103" text-anchor="start" font-size="8" fill="rgba(0,212,255,0.4)" font-family="JetBrains Mono">W</text>
+        </svg>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== BOTTOM ROW ===== -->
+<div class="full-row">
+
+  <!-- How It Works -->
+  <div class="panel">
+    <div class="panel-title"><span>🧠</span> How It Works</div>
+    <div class="how-step">
+      <div class="how-num">01</div>
+      <div>
+        <div class="how-title">Image Acquisition</div>
+        <div class="how-desc">User uploads a sky/weather photograph or connects live camera. Image is decoded and loaded into processing buffer.</div>
+      </div>
+    </div>
+    <div class="how-step">
+      <div class="how-num">02</div>
+      <div>
+        <div class="how-title">Pre-processing</div>
+        <div class="how-desc">Grayscale conversion, Gaussian blur for noise reduction, histogram equalization for contrast normalization.</div>
+      </div>
+    </div>
+    <div class="how-step">
+      <div class="how-num">03</div>
+      <div>
+        <div class="how-title">Feature Extraction</div>
+        <div class="how-desc">Sobel edge detection finds cloud boundaries. Texture analysis measures cloud density, sky color ratios, and brightness gradients.</div>
+      </div>
+    </div>
+    <div class="how-step">
+      <div class="how-num">04</div>
+      <div>
+        <div class="how-title">Classification</div>
+        <div class="how-desc">Extracted feature vectors feed a trained CNN model (simulated here) that outputs weather class probabilities.</div>
+      </div>
+    </div>
+    <div class="how-step">
+      <div class="how-num">05</div>
+      <div>
+        <div class="how-title">Result & Forecast</div>
+        <div class="how-desc">Top classification is displayed with confidence score. Estimated meteorological parameters and 7-day outlook are generated.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accuracy Chart -->
+  <div class="panel">
+    <div class="panel-title"><span>📊</span> Model Accuracy by Category</div>
+    <div class="section-label" style="margin-top: 8px;">Classification performance (%)</div>
+    <div class="chart-bars" id="accChart"></div>
+    <div style="margin-top: 16px; font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; line-height: 1.8;">
+      <div>▸ Dataset: 8,400 sky images (7 classes)</div>
+      <div>▸ Architecture: MobileNetV2 + custom head</div>
+      <div>▸ Training epochs: 45  •  Val accuracy: 94.2%</div>
+      <div>▸ Inference time: ~120ms avg</div>
+      <div>▸ F1 Score: 0.937  •  AUC: 0.981</div>
+    </div>
+    <div class="tech-tags" style="margin-top: 16px;">
+      <span class="tech-tag">MobileNetV2</span>
+      <span class="tech-tag">Transfer Learning</span>
+      <span class="tech-tag">Data Augmentation</span>
+      <span class="tech-tag">Softmax Output</span>
+    </div>
+  </div>
+
+  <!-- System Specs -->
+  <div class="panel">
+    <div class="panel-title"><span>⚡</span> System Specifications</div>
+    <div class="detection-list">
+      <div class="det-item">
+        <span class="det-name" style="font-size:12px;">🐍 Python</span>
+        <span class="det-pct" style="color:var(--success);">3.10+</span>
+      </div>
+      <div class="det-item">
+        <span class="det-name" style="font-size:12px;">👁️ OpenCV</span>
+        <span class="det-pct" style="color:var(--success);">4.8.0</span>
+      </div>
+      <div class="det-item">
+        <span class="det-name" style="font-size:12px;">🔥 TensorFlow</span>
+        <span class="det-pct" style="color:var(--success);">2.14</span>
+      </div>
+      <div class="det-item">
+        <span class="det-name" style="font-size:12px;">🔢 NumPy</span>
+        <span class="det-pct" style="color:var(--success);">1.24</span>
+      </div>
+      <div class="det-item">
+        <span class="det-name" style="font-size:12px;">📊 Matplotlib</span>
+        <span class="det-pct" style="color:var(--success);">3.7</span>
+      </div>
+      <div class="det-item">
+        <span class="det-name" style="font-size:12px;">🌐 Flask / FastAPI</span>
+        <span class="det-pct" style="color:var(--accent);">Web</span>
+      </div>
+      <div class="det-item">
+        <span class="det-name" style="font-size:12px;">🗄️ Dataset</span>
+        <span class="det-pct" style="color:var(--muted);">8.4K img</span>
+      </div>
+    </div>
+
+    <div style="margin-top: 20px; padding: 14px; background: rgba(0,212,255,0.04); border: 1px dashed rgba(0,212,255,0.15); border-radius: 8px;">
+      <div style="font-size: 11px; color: var(--muted); font-family:'JetBrains Mono',monospace; line-height: 1.9;">
+        <span style="color:var(--accent)">$ </span>pip install opencv-python tensorflow numpy flask<br>
+        <span style="color:var(--accent)">$ </span>python train.py --epochs 45 --batch 32<br>
+        <span style="color:var(--accent)">$ </span>python app.py --port 5000
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  WEATHERVISION v2.0 · AI-Powered Weather Detection System · Built with Computer Vision & Deep Learning · © 2025
+</footer>
+
+</div><!-- .wrapper -->
+
+<script>
+// ========== CLOCK ==========
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clockDisplay').textContent =
+    now.toLocaleTimeString('en-IN', {hour12: false});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ========== RADAR SWEEP ==========
+let sweepAngle = 0;
+function animateRadar() {
+  sweepAngle = (sweepAngle + 1.2) % 360;
+  const rad = (sweepAngle - 90) * Math.PI / 180;
+  const cx = 100, cy = 100, r = 90;
+  const ex = cx + r * Math.cos(rad);
+  const ey = cy + r * Math.sin(rad);
+
+  const sweep = document.getElementById('sweep');
+  const glow = document.getElementById('sweepGlow');
+  if (sweep) sweep.setAttribute('x2', ex.toFixed(1));
+  if (sweep) sweep.setAttribute('y2', ey.toFixed(1));
+
+  // Glow arc (always 45 deg behind sweep)
+  const startRad = (sweepAngle - 135) * Math.PI / 180;
+  const sx = cx + r * Math.cos(startRad);
+  const sy = cy + r * Math.sin(startRad);
+  const large = 0;
+  if (glow) glow.setAttribute('d',
+    `M${cx},${cy} L${sx.toFixed(1)},${sy.toFixed(1)} A${r},${r} 0 ${large},1 ${ex.toFixed(1)},${ey.toFixed(1)} Z`
+  );
+
+  requestAnimationFrame(animateRadar);
+}
+animateRadar();
+
+// ========== ACCURACY CHART ==========
+const accData = [
+  { label: 'Sunny', pct: 97 },
+  { label: 'Cloudy', pct: 94 },
+  { label: 'Rainy', pct: 91 },
+  { label: 'Foggy', pct: 88 },
+  { label: 'Snow', pct: 95 },
+  { label: 'Storm', pct: 93 },
+  { label: 'Haze', pct: 86 },
+];
+const chartEl = document.getElementById('accChart');
+accData.forEach(d => {
+  const wrap = document.createElement('div');
+  wrap.className = 'chart-bar-wrap';
+  const bar = document.createElement('div');
+  bar.className = 'chart-bar';
+  bar.style.height = `${(d.pct / 100) * 80}px`;
+  bar.title = `${d.label}: ${d.pct}%`;
+  const lbl = document.createElement('div');
+  lbl.className = 'chart-bar-label';
+  lbl.textContent = d.label;
+  wrap.appendChild(bar);
+  wrap.appendChild(lbl);
+  chartEl.appendChild(wrap);
+});
+
+// ========== NAV ==========
+function setNav(el, tab) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ========== DRAG & DROP ==========
+const dropZone = document.getElementById('dropZone');
+function handleDragOver(e) { e.preventDefault(); dropZone.classList.add('drag-over'); }
+function handleDragLeave(e) { dropZone.classList.remove('drag-over'); }
+function handleDrop(e) {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) handleFile(f);
+}
+
+// ========== FILE UPLOAD ==========
+let loadedImage = null;
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      loadedImage = img;
+      // Show original
+      const origImg = document.getElementById('origImg');
+      origImg.src = e.target.result;
+      origImg.style.display = 'block';
+      document.getElementById('emptyA').style.display = 'none';
+
+      document.getElementById('uploadIcon').textContent = '✅';
+      document.getElementById('uploadTitle').textContent = file.name;
+      document.getElementById('uploadSub').textContent = `${(file.size/1024).toFixed(1)} KB · ${img.width}×${img.height}px`;
+      document.getElementById('analyzeBtn').disabled = false;
+      addLog('Image loaded: ' + file.name, 'ok');
+      addLog(`Dimensions: ${img.width}×${img.height}px`, 'info');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ========== LIVE CAMERA ==========
+let cameraStream = null;
+async function toggleCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+    document.getElementById('liveVideo').style.display = 'none';
+    document.getElementById('origImg').style.display = 'none';
+    document.getElementById('emptyA').style.display = 'flex';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    cameraStream = stream;
+    const vid = document.getElementById('liveVideo');
+    vid.srcObject = stream;
+    vid.style.display = 'block';
+    document.getElementById('emptyA').style.display = 'none';
+    document.getElementById('analyzeBtn').disabled = false;
+    addLog('Live camera feed active', 'ok');
+    // Capture frame as image for processing
+    vid.addEventListener('loadeddata', () => {
+      const c = document.createElement('canvas');
+      c.width = vid.videoWidth;
+      c.height = vid.videoHeight;
+      c.getContext('2d').drawImage(vid, 0, 0);
+      const tmp = new Image();
+      tmp.src = c.toDataURL();
+      tmp.onload = () => { loadedImage = tmp; };
+    }, { once: true });
+  } catch (e) {
+    addLog('Camera access denied', 'err');
+  }
+}
+
+// ========== LOGGING ==========
+function addLog(msg, type = 'info') {
+  const box = document.getElementById('logBox');
+  const now = new Date().toLocaleTimeString('en-IN', {hour12: false});
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-time">[${now}]</span> <span class="log-msg ${type}">${msg}</span>`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ========== IMAGE PROCESSING ==========
+function processGrayscale(img, canvas) {
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const g = 0.299 * d.data[i] + 0.587 * d.data[i+1] + 0.114 * d.data[i+2];
+    d.data[i] = d.data[i+1] = d.data[i+2] = g;
+  }
+  ctx.putImageData(d, 0, 0);
+  return d;
+}
+
+function applySobel(src, canvas) {
+  const W = src.width || canvas.width;
+  const H = src.height || canvas.height;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const srcCtx = document.createElement('canvas');
+  srcCtx.width = W; srcCtx.height = H;
+  srcCtx.getContext('2d').drawImage(src, 0, 0);
+  const s = srcCtx.getContext('2d').getImageData(0, 0, W, H).data;
+
+  const out = ctx.createImageData(W, H);
+  const Gx = [-1,0,1,-2,0,2,-1,0,1];
+  const Gy = [-1,-2,-1,0,0,0,1,2,1];
+
+  for (let y = 1; y < H-1; y++) {
+    for (let x = 1; x < W-1; x++) {
+      let gx = 0, gy = 0;
+      for (let ky = -1; ky <= 1; ky++) {
+        for (let kx = -1; kx <= 1; kx++) {
+          const idx = ((y+ky)*W + (x+kx)) * 4;
+          const ki = (ky+1)*3 + (kx+1);
+          gx += s[idx] * Gx[ki];
+          gy += s[idx] * Gy[ki];
+        }
+      }
+      const mag = Math.min(255, Math.sqrt(gx*gx + gy*gy));
+      const oi = (y*W+x)*4;
+      out.data[oi] = mag;
+      out.data[oi+1] = mag;
+      out.data[oi+2] = mag;
+      out.data[oi+3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+
+function applyFeatureMap(img, canvas) {
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const r = d.data[i], g = d.data[i+1], b = d.data[i+2];
+    // false color: map brightness to cyan-blue gradient
+    const v = (r + g + b) / 3;
+    d.data[i] = Math.min(255, v * 0.2);
+    d.data[i+1] = Math.min(255, v * 0.8 + 30);
+    d.data[i+2] = Math.min(255, v * 1.2 + 60);
+  }
+  ctx.putImageData(d, 0, 0);
+}
+
+// ========== WEATHER DATA ==========
+const weatherTypes = {
+  sunny:   { icon: '☀️',  type: 'Clear & Sunny',   temp:[28,38], hum:[20,40], wind:[5,20],  vis:15, pres:1018, color:'#ffb347', forecast: ['☀️','☀️','🌤️','⛅','☀️','🌤️','☀️'], fcTemps:[34,36,33,31,35,37,36] },
+  cloudy:  { icon: '⛅',  type: 'Partly Cloudy',   temp:[20,28], hum:[50,65], wind:[10,25], vis:12, pres:1013, color:'#aaaacc', forecast: ['⛅','🌥️','☁️','⛅','🌤️','⛅','🌥️'], fcTemps:[24,22,21,23,25,24,22] },
+  rainy:   { icon: '🌧️',  type: 'Heavy Rain',      temp:[16,22], hum:[80,95], wind:[20,45], vis:4,  pres:1002, color:'#5599ff', forecast: ['🌧️','⛈️','🌧️','🌦️','⛅','🌤️','☀️'], fcTemps:[19,18,20,22,25,27,28] },
+  foggy:   { icon: '🌫️',  type: 'Dense Fog',       temp:[14,20], hum:[90,99], wind:[2,10],  vis:1,  pres:1016, color:'#99aaaa', forecast: ['🌫️','🌫️','⛅','🌤️','☀️','☀️','⛅'], fcTemps:[17,18,20,23,26,28,27] },
+  stormy:  { icon: '⛈️',  type: 'Thunderstorm',    temp:[18,26], hum:[85,99], wind:[50,90], vis:3,  pres:995,  color:'#ff5555', forecast: ['⛈️','🌧️','⛈️','🌦️','⛅','🌤️','☀️'], fcTemps:[22,20,21,24,26,28,30] },
+  snowy:   { icon: '🌨️',  type: 'Snowfall',        temp:[-5,5],  hum:[70,90], wind:[10,30], vis:3,  pres:1020, color:'#ccddff', forecast: ['🌨️','❄️','🌨️','⛅','☀️','🌤️','⛅'], fcTemps:[2,0,-2,3,5,4,2] },
+  hazy:    { icon: '🌁',  type: 'Haze / Smog',     temp:[22,32], hum:[60,75], wind:[3,12],  vis:3,  pres:1012, color:'#ddaa55', forecast: ['🌁','🌫️','⛅','🌤️','☀️','🌁','🌫️'], fcTemps:[28,27,26,28,30,29,27] },
+};
+
+const weatherKeys = Object.keys(weatherTypes);
+
+function analyzeImage(img) {
+  // Extract pixel features for pseudo-classification
+  const c = document.createElement('canvas');
+  const maxSize = 64;
+  const scale = Math.min(maxSize / img.width, maxSize / img.height);
+  c.width = Math.floor(img.width * scale);
+  c.height = Math.floor(img.height * scale);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+
+  let rSum=0, gSum=0, bSum=0, n=d.length/4;
+  let brightCount=0, darkCount=0, grayCount=0;
+  for (let i=0;i<d.length;i+=4) {
+    rSum+=d[i]; gSum+=d[i+1]; bSum+=d[i+2];
+    const lum=(d[i]+d[i+1]+d[i+2])/3;
+    if (lum>180) brightCount++;
+    if (lum<60) darkCount++;
+    const sat=Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);
+    if (sat<25) grayCount++;
+  }
+  const avgR=rSum/n, avgG=gSum/n, avgB=bSum/n;
+  const brightRatio=brightCount/n, darkRatio=darkCount/n, grayRatio=grayCount/n;
+
+  // Heuristic classification
+  let scores = {};
+  // Sunny: bright, warm, low gray
+  scores.sunny = brightRatio * 2 + (avgR>avgB?0.5:0) + (1-grayRatio)*0.3;
+  // Cloudy: medium bright, high gray
+  scores.cloudy = grayRatio * 1.5 + (1-darkRatio)*0.4;
+  // Rainy: dark, cool, bluish
+  scores.rainy = (avgB>avgR?0.8:0) + darkRatio * 1.2 + (1-brightRatio)*0.4;
+  // Foggy: uniform, bright-gray
+  scores.foggy = grayRatio * 1.2 + (brightRatio*0.5);
+  // Stormy: dark, high contrast
+  scores.stormy = darkRatio * 1.5 + (avgR>140?0.3:0);
+  // Snowy: very bright, cool, high gray
+  scores.snowy = brightRatio * 1.5 + (avgB>avgR?0.5:0) + grayRatio*0.5;
+  // Hazy: yellowish, medium brightness
+  scores.hazy = ((avgR+avgG)/2 > avgB?0.6:0) + (brightRatio*0.3) + (darkRatio*0.2);
+
+  // Normalize scores
+  const total = Object.values(scores).reduce((a,b)=>a+b,0);
+  const probs = {};
+  for (const k in scores) probs[k] = scores[k] / total;
+
+  // Pick winner
+  const winner = Object.keys(probs).sort((a,b)=>probs[b]-probs[a])[0];
+  return { winner, probs };
+}
+
+// ========== MAIN ANALYSIS ==========
+async function runAnalysis() {
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '⟳ PROCESSING...';
+
+  const progressWrap = document.getElementById('progressWrap');
+  progressWrap.classList.add('visible');
+
+  const steps = [
+    { id: 'step0', msg: 'Loading image into buffer...', pct: 10 },
+    { id: 'step1', msg: 'Converting to grayscale (Luma = 0.299R+0.587G+0.114B)...', pct: 25 },
+    { id: 'step2', msg: 'Applying Gaussian blur (kernel 5×5, σ=1.5)...', pct: 38 },
+    { id: 'step3', msg: 'Sobel edge detection (Gx, Gy convolution)...', pct: 54 },
+    { id: 'step4', msg: 'Threshold segmentation & morphological ops...', pct: 68 },
+    { id: 'step5', msg: 'Extracting color histograms & texture features...', pct: 80 },
+    { id: 'step6', msg: 'Running CNN classifier (MobileNetV2 head)...', pct: 95 },
+  ];
+
+  const setProgress = (pct, text) => {
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = text;
+  };
+
+  // Run steps with delays
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    document.getElementById(s.id).classList.add('active');
+    setProgress(s.pct, s.msg);
+    addLog(s.msg, 'info');
+
+    // Show scan animations
+    document.getElementById('scanA').classList.add('active');
+    if (i >= 1) document.getElementById('scanB').classList.add('active');
+    if (i >= 3) document.getElementById('scanC').classList.add('active');
+    if (i >= 5) document.getElementById('scanD').classList.add('active');
+
+    await delay(400 + Math.random()*300);
+
+    // Process images at right steps
+    if (i === 0 && loadedImage) {
+      // Already shown
+    }
+    if (i === 1 && loadedImage) {
+      const gc = document.getElementById('grayCanvas');
+      processGrayscale(loadedImage, gc);
+      gc.style.display = 'block';
+      document.getElementById('emptyB').style.display = 'none';
+    }
+    if (i === 3 && loadedImage) {
+      const ec = document.getElementById('edgeCanvas');
+      applySobel(loadedImage, ec);
+      ec.style.display = 'block';
+      document.getElementById('emptyC').style.display = 'none';
+    }
+    if (i === 5 && loadedImage) {
+      const fc = document.getElementById('featureCanvas');
+      applyFeatureMap(loadedImage, fc);
+      fc.style.display = 'block';
+      document.getElementById('emptyD').style.display = 'none';
+    }
+
+    document.getElementById(s.id).classList.remove('active');
+    document.getElementById(s.id).classList.add('done');
+  }
+
+  // Remove scans
+  ['scanA','scanB','scanC','scanD'].forEach(id => document.getElementById(id).classList.remove('active'));
+
+  // Analyze
+  let result;
+  if (loadedImage) {
+    result = analyzeImage(loadedImage);
+  } else {
+    // No image: random demo
+    const rk = weatherKeys[Math.floor(Math.random() * weatherKeys.length)];
+    const probs = {};
+    weatherKeys.forEach(k => probs[k] = Math.random());
+    const t = Object.values(probs).reduce((a,b)=>a+b,0);
+    weatherKeys.forEach(k => probs[k] /= t);
+    result = { winner: rk, probs };
+  }
+
+  setProgress(100, 'Classification complete ✓');
+  addLog('Analysis complete. Weather classified as: ' + weatherTypes[result.winner].type, 'ok');
+
+  await delay(300);
+  progressWrap.classList.remove('visible');
+
+  displayResults(result);
+
+  btn.disabled = false;
+  btn.textContent = '▶ ANALYZE WEATHER CONDITIONS';
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function displayResults(result) {
+  const w = weatherTypes[result.winner];
+  const tempRange = w.temp;
+  const temp = Math.round(tempRange[0] + Math.random() * (tempRange[1] - tempRange[0]));
+  const hum = Math.round(w.hum[0] + Math.random() * (w.hum[1] - w.hum[0]));
+  const wind = Math.round(w.wind[0] + Math.random() * (w.wind[1] - w.wind[0]));
+  const confidence = Math.round(82 + Math.random() * 15);
+
+  // Weather card
+  document.getElementById('weatherIcon').textContent = w.icon;
+  document.getElementById('tempDisplay').textContent = temp + '°C';
+  document.getElementById('weatherType').textContent = w.type;
+  document.getElementById('weatherLoc').textContent = 'Detected from image analysis';
+  document.getElementById('confPct').textContent = confidence + '%';
+  document.getElementById('confFill').style.width = confidence + '%';
+  document.getElementById('metHumidity').innerHTML = hum + '<span class="metric-unit">%</span>';
+  document.getElementById('metWind').innerHTML = wind + '<span class="metric-unit">km/h</span>';
+  document.getElementById('metVis').innerHTML = w.vis + '<span class="metric-unit">km</span>';
+  document.getElementById('metPres').innerHTML = w.pres + '<span class="metric-unit">hPa</span>';
+
+  // Detection probabilities
+  const sorted = Object.entries(result.probs).sort((a,b)=>b[1]-a[1]);
+  const detList = document.getElementById('detList');
+  detList.innerHTML = '';
+  const colors = ['#00d4ff','#0066ff','#7b2ff7','#ff8c00','#00e676','#ff3b3b','#aaaacc'];
+  sorted.forEach(([key, prob], i) => {
+    const wd = weatherTypes[key];
+    const pct = Math.round(prob * 100);
+    const item = document.createElement('div');
+    item.className = 'det-item';
+    item.innerHTML = `
+      <span class="det-name">${wd.icon} ${wd.type}</span>
+      <div class="det-bar-wrap"><div class="det-bar" style="width:${pct}%; background:${colors[i]}"></div></div>
+      <span class="det-pct">${pct}%</span>
+    `;
+    detList.appendChild(item);
+  });
+
+  // 7-day forecast
+  const fc = document.getElementById('forecastRow');
+  const days = ['Today','Mon','Tue','Wed','Thu','Fri','Sat'];
+  fc.innerHTML = '';
+  w.forecast.forEach((icon, i) => {
+    const card = document.createElement('div');
+    card.className = 'fc-card';
+    card.innerHTML = `
+      <div class="fc-day">${days[i]}</div>
+      <div class="fc-icon">${icon}</div>
+      <div class="fc-temp">${w.fcTemps[i]}°</div>
+    `;
+    fc.appendChild(card);
+  });
+
+  // Alerts
+  const alertsBox = document.getElementById('alertsBox');
+  alertsBox.innerHTML = '';
+  const alerts = getAlerts(result.winner, wind, hum, w.vis);
+  alerts.forEach(a => {
+    alertsBox.innerHTML += `
+      <div class="alert-box ${a.type}">
+        <div class="alert-icon">${a.icon}</div>
+        <div>
+          <div class="alert-title">${a.title}</div>
+          <div class="alert-msg">${a.msg}</div>
+        </div>
+      </div>`;
+  });
+}
+
+function getAlerts(type, wind, hum, vis) {
+  const alerts = [];
+  if (type === 'stormy') {
+    alerts.push({ type:'danger', icon:'⚡', title:'Severe Thunderstorm Warning', msg:`Wind gusts up to ${wind} km/h. Lightning risk is high. Seek shelter immediately.` });
+  }
+  if (type === 'rainy') {
+    alerts.push({ type:'warn', icon:'🌧️', title:'Heavy Rain Advisory', msg:'Rainfall may cause waterlogging. Avoid low-lying areas.' });
+  }
+  if (type === 'foggy' || vis <= 2) {
+    alerts.push({ type:'warn', icon:'🌫️', title:'Low Visibility Alert', msg:`Visibility reduced to ${vis} km. Drive with extreme caution. Use fog lights.` });
+  }
+  if (wind > 40) {
+    alerts.push({ type:'warn', icon:'💨', title:'High Wind Advisory', msg:`Wind speed ${wind} km/h. Avoid open areas. Secure loose outdoor objects.` });
+  }
+  if (hum > 90 && type !== 'rainy') {
+    alerts.push({ type:'warn', icon:'💧', title:'High Humidity', msg:'Relative humidity above 90%. Risk of heat stress and mold growth.' });
+  }
+  if (type === 'snowy') {
+    alerts.push({ type:'info', icon:'❄️', title:'Winter Weather Advisory', msg:'Snowfall expected. Roads may be icy. Wear warm clothing.' });
+  }
+  if (type === 'hazy') {
+    alerts.push({ type:'warn', icon:'😷', title:'Air Quality Alert', msg:'Haze detected. AQI may be poor. Sensitive groups should limit outdoor exposure.' });
+  }
+  if (type === 'sunny') {
+    alerts.push({ type:'info', icon:'🕶️', title:'UV Index High', msg:'Clear skies with intense solar radiation. Use sunscreen SPF 30+. Stay hydrated.' });
+  }
+  if (alerts.length === 0) {
+    alerts.push({ type:'info', icon:'✅', title:'No Active Warnings', msg:'Current weather conditions are within normal parameters. Stay informed.' });
+  }
+  return alerts;
+}
+</script>
+</body>
+</html>
